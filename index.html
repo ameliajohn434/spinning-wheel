@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Spin Wheel — Rotation, a Field Guide to Choosing by Chance</title>
+    <meta name="description" content="A working decision wheel with a Bauhaus-flavoured guide to fair slices, choosing by lot, and running a draw everyone trusts." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --paper: #f4f1ea;
+        --paper-2: #ece7db;
+        --ink: #16150f;
+        --ink-soft: #45423a;
+        --line: #16150f;
+        --red: #c1272d;
+        --blue: #1d4e9e;
+        --yellow: #f2b705;
+        --panel: #fbf9f4;
+        --shadow: 8px 8px 0 var(--ink);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #171713;
+          --paper-2: #201f1a;
+          --ink: #f2eee3;
+          --ink-soft: #c9c3b2;
+          --line: #f2eee3;
+          --red: #e0484f;
+          --blue: #5b8fe0;
+          --yellow: #f2b705;
+          --panel: #1e1d18;
+          --shadow: 8px 8px 0 #000;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        * { transition: none !important; animation: none !important; }
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: "Jost", "Futura", "Century Gothic", sans-serif;
+        font-size: 17.5px;
+        line-height: 1.62;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, summary, input, textarea { min-height: 2.25rem; font: inherit; }
+      .wrap { max-width: 1140px; margin: 0 auto; padding: 0 20px; }
+      a { color: var(--blue); text-underline-offset: 3px; }
+      a:hover { color: var(--red); }
+      :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+
+      /* ---------- masthead ---------- */
+      .masthead { border-bottom: 4px solid var(--line); padding: 26px 0 30px; }
+      .mast-top {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 16px; flex-wrap: wrap;
+        font-family: "IBM Plex Mono", monospace; font-size: 12.5px;
+        letter-spacing: .14em; text-transform: uppercase;
+      }
+      .shapes { display: flex; align-items: center; gap: 14px; }
+      .shape-circle { width: 30px; height: 30px; border-radius: 50%; background: var(--red); }
+      .shape-square { width: 28px; height: 28px; background: var(--blue); }
+      .shape-triangle {
+        width: 0; height: 0;
+        border-left: 16px solid transparent; border-right: 16px solid transparent;
+        border-bottom: 28px solid var(--yellow);
+      }
+      h1 {
+        margin: 18px 0 6px;
+        font-size: clamp(64px, 14vw, 148px);
+        line-height: .92; font-weight: 700; letter-spacing: -.015em;
+        text-transform: lowercase;
+      }
+      h1 .dot { color: var(--red); }
+      .standfirst {
+        max-width: 640px; margin: 10px 0 0;
+        font-size: clamp(19px, 2.6vw, 24px); line-height: 1.42; color: var(--ink-soft);
+      }
+      .mast-meta {
+        margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap;
+        font-family: "IBM Plex Mono", monospace; font-size: 12.5px;
+      }
+      .mast-meta span {
+        border: 2px solid var(--line); padding: 5px 12px; border-radius: 999px;
+        background: var(--panel);
+      }
+
+      /* ---------- tool ---------- */
+      .tool {
+        display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+        gap: 34px; padding: 38px 0 44px; align-items: start;
+      }
+      .stage { position: relative; text-align: center; }
+      .pointer {
+        position: absolute; top: -6px; left: 50%; transform: translateX(-50%);
+        width: 0; height: 0; z-index: 3;
+        border-left: 17px solid transparent; border-right: 17px solid transparent;
+        border-top: 30px solid var(--ink);
+        filter: drop-shadow(0 2px 0 rgba(0,0,0,.18));
+      }
+      .pointer.tick { transform: translateX(-50%) rotate(-14deg); }
+      .pointer { transition: transform .07s ease-out; transform-origin: 50% 0; }
+      canvas#wheel {
+        width: min(100%, 540px); height: auto; aspect-ratio: 1;
+        display: block; margin: 14px auto 0;
+      }
+      .result {
+        margin: 22px auto 0; max-width: 540px;
+        border: 3px solid var(--line); background: var(--panel);
+        box-shadow: var(--shadow); padding: 14px 18px; text-align: left;
+        display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+      }
+      .result .label {
+        font-family: "IBM Plex Mono", monospace; font-size: 12px;
+        letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft);
+      }
+      .result .winner { font-size: 30px; font-weight: 700; line-height: 1.15; text-transform: lowercase; }
+      .result.flash { background: var(--yellow); color: #16150f; }
+      .result.flash .label { color: #4a3d05; }
+
+      .panel {
+        border: 3px solid var(--line); background: var(--panel);
+        box-shadow: var(--shadow); padding: 22px;
+      }
+      .panel h2 {
+        margin: 0 0 4px; font-size: 27px; font-weight: 700;
+        text-transform: lowercase; line-height: 1.15;
+      }
+      .panel .hint { margin: 0 0 16px; color: var(--ink-soft); font-size: 15.5px; }
+      .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+      .preset {
+        border: 2px solid var(--line); background: var(--paper); color: var(--ink);
+        padding: 7px 14px; border-radius: 999px; cursor: pointer;
+        font-size: 14.5px; font-weight: 500; min-height: 40px;
+      }
+      .preset:hover { background: var(--yellow); color: #16150f; }
+      .preset[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+      label.entries-label {
+        display: block; font-family: "IBM Plex Mono", monospace; font-size: 12px;
+        letter-spacing: .16em; text-transform: uppercase; margin-bottom: 8px;
+      }
+      textarea#entries {
+        width: 100%; min-height: 196px; resize: vertical;
+        border: 2px solid var(--line); background: var(--paper); color: var(--ink);
+        padding: 12px 14px; font-size: 16.5px; line-height: 1.55; border-radius: 0;
+      }
+      .count-line {
+        font-family: "IBM Plex Mono", monospace; font-size: 13px;
+        color: var(--ink-soft); margin: 10px 0 18px;
+      }
+      .count-line b { color: var(--red); }
+      .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+      .btn {
+        border: 3px solid var(--line); cursor: pointer; font-weight: 600;
+        padding: 11px 22px; font-size: 17px; text-transform: lowercase;
+        background: var(--panel); color: var(--ink); min-height: 50px;
+        transition: transform .08s ease, box-shadow .08s ease;
+        box-shadow: 4px 4px 0 var(--line);
+      }
+      .btn:hover:not(:disabled) { transform: translate(-1px,-1px); box-shadow: 5px 5px 0 var(--line); }
+      .btn:active:not(:disabled) { transform: translate(3px,3px); box-shadow: 1px 1px 0 var(--line); }
+      .btn:disabled { opacity: .45; cursor: not-allowed; }
+      .btn-spin { background: var(--red); color: #fff; flex: 1 1 160px; font-size: 20px; }
+      .btn-blue { background: var(--blue); color: #fff; }
+      .history { margin-top: 22px; border-top: 2px solid var(--line); padding-top: 14px; }
+      .history h3 {
+        margin: 0 0 10px; font-family: "IBM Plex Mono", monospace; font-size: 12px;
+        letter-spacing: .16em; text-transform: uppercase; font-weight: 600;
+      }
+      .history ol { margin: 0; padding: 0; list-style: none; counter-reset: draw; }
+      .history li {
+        counter-increment: draw; display: flex; gap: 12px; align-items: baseline;
+        padding: 6px 0; border-bottom: 1px dashed var(--ink-soft); font-size: 16px;
+      }
+      .history li::before {
+        content: counter(draw, decimal-leading-zero);
+        font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--red);
+        font-weight: 600;
+      }
+      .history .empty { color: var(--ink-soft); font-size: 15.5px; margin: 0; }
+
+      /* ---------- article ---------- */
+      .article { border-top: 4px solid var(--line); padding: 10px 0 20px; }
+      .chapter {
+        display: grid; grid-template-columns: 64px minmax(0, 1fr);
+        gap: 22px; padding: 34px 0; border-bottom: 2px solid var(--line);
+      }
+      .marker { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 6px; }
+      .marker .glyph { width: 34px; height: 34px; }
+      .glyph.circle { border-radius: 50%; background: var(--red); }
+      .glyph.square { background: var(--blue); }
+      .glyph.triangle {
+        width: 0; height: 0; background: none;
+        border-left: 19px solid transparent; border-right: 19px solid transparent;
+        border-bottom: 34px solid var(--yellow);
+      }
+      .glyph.half {
+        border-radius: 34px 34px 0 0; background: var(--ink); height: 20px; width: 40px;
+      }
+      .marker .num {
+        font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 600;
+        writing-mode: vertical-rl; letter-spacing: .3em; color: var(--ink-soft);
+      }
+      .chapter h2 {
+        margin: 0 0 14px; font-size: clamp(28px, 4.4vw, 40px);
+        line-height: 1.12; font-weight: 700; text-transform: lowercase; max-width: 620px;
+      }
+      .chapter p { margin: 0 0 16px; max-width: 68ch; }
+      .chapter p:last-child { margin-bottom: 0; }
+      .pull {
+        font-size: clamp(21px, 3vw, 27px); line-height: 1.35; font-weight: 600;
+        max-width: 26ch; margin: 22px 0; text-transform: lowercase;
+      }
+      .pull .hl-red { color: var(--red); }
+      .pull .hl-blue { color: var(--blue); }
+      .anchor-link {
+        font-weight: 700; color: var(--ink);
+        background: linear-gradient(transparent 58%, var(--yellow) 58%);
+        text-decoration: none; padding: 0 2px;
+      }
+      .anchor-link:hover { color: var(--red); }
+
+      .uses {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0; border: 3px solid var(--line); margin: 20px 0 6px; max-width: 860px;
+      }
+      .use { padding: 18px 20px; background: var(--panel); }
+      .use:nth-child(odd) { border-right: 2px solid var(--line); }
+      .use:nth-child(-n+4) { border-bottom: 2px solid var(--line); }
+      .use h3 { margin: 0 0 6px; font-size: 19px; text-transform: lowercase; }
+      .use h3 .swatch {
+        display: inline-block; width: 14px; height: 14px; margin-right: 9px;
+        vertical-align: baseline;
+      }
+      .use p { margin: 0; font-size: 15.5px; color: var(--ink-soft); line-height: 1.55; }
+
+      .formula {
+        font-family: "IBM Plex Mono", monospace; font-size: 15px;
+        border: 2px solid var(--line); background: var(--paper-2);
+        padding: 14px 18px; margin: 18px 0; max-width: 560px; overflow-wrap: anywhere;
+      }
+      .formula b { color: var(--red); }
+
+      details.faq {
+        border: 2px solid var(--line); background: var(--panel);
+        margin-bottom: 12px; max-width: 860px;
+      }
+      details.faq summary {
+        cursor: pointer; padding: 15px 18px; font-weight: 600; font-size: 18px;
+        text-transform: lowercase; list-style: none; display: flex;
+        justify-content: space-between; gap: 14px; align-items: center;
+      }
+      details.faq summary::-webkit-details-marker { display: none; }
+      details.faq summary::after {
+        content: "+"; font-family: "IBM Plex Mono", monospace;
+        font-size: 22px; color: var(--red); flex: none;
+      }
+      details.faq[open ] summary::after { content: "–"; }
+      details.faq .faq-body { padding: 0 18px 16px; }
+      details.faq .faq-body p { margin: 0; max-width: 66ch; }
+
+      .checklist { list-style: none; margin: 18px 0 0; padding: 0; max-width: 640px; }
+      .checklist li {
+        display: flex; gap: 14px; align-items: baseline;
+        padding: 10px 0; border-bottom: 1px dashed var(--ink-soft);
+      }
+      .checklist .box {
+        flex: none; width: 16px; height: 16px; border: 3px solid var(--line);
+        transform: translateY(2px);
+      }
+      .checklist li:nth-child(3n+1) .box { background: var(--red); }
+      .checklist li:nth-child(3n+2) .box { background: var(--yellow); border-radius: 50%; }
+      .checklist li:nth-child(3n) .box { background: var(--blue); }
+
+      footer {
+        border-top: 4px solid var(--line); padding: 26px 0 40px;
+        display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+        font-family: "IBM Plex Mono", monospace; font-size: 12.5px;
+        letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft);
+      }
+
+      @media (max-width: 880px) {
+        .tool { grid-template-columns: 1fr; gap: 28px; padding-top: 28px; }
+        .uses { grid-template-columns: 1fr; }
+        .use:nth-child(odd) { border-right: none; }
+        .use { border-bottom: 2px solid var(--line); }
+        .use:last-child { border-bottom: none; }
+        .chapter { grid-template-columns: 40px minmax(0, 1fr); gap: 14px; padding: 28px 0; }
+        .marker .glyph { width: 26px; height: 26px; }
+        .glyph.triangle { border-left-width: 15px; border-right-width: 15px; border-bottom-width: 27px; }
+        .glyph.half { width: 32px; height: 16px; }
+        .panel { padding: 18px; }
+        .result .winner { font-size: 25px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="masthead">
+        <div class="mast-top">
+          <div class="shapes" aria-hidden="true">
+            <span class="shape-circle"></span>
+            <span class="shape-triangle"></span>
+            <span class="shape-square"></span>
+          </div>
+          <span>form · colour · chance</span>
+          <span>issue nº 01 — the draw</span>
+        </div>
+        <h1>rotation<span class="dot">.</span></h1>
+        <p class="standfirst">A field guide to choosing by chance — why a circle split into equal slices settles arguments that discussion cannot, and how to run a draw that everybody in the room accepts.</p>
+        <div class="mast-meta">
+          <span>equal angles</span>
+          <span>primary colours</span>
+          <span>no favourites</span>
+          <span>first result stands</span>
+        </div>
+      </header>
+
+      <section class="tool" aria-label="Decision wheel">
+        <div class="stage">
+          <div class="pointer" id="pointer" aria-hidden="true"></div>
+          <canvas id="wheel" width="1080" height="1080" role="img" aria-label="A spinning decision wheel divided into coloured slices, one for each entry"></canvas>
+          <div class="result" id="resultBox">
+            <span class="label">the draw says</span>
+            <span class="winner" id="winner" aria-live="polite">ready when you are</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>compose the circle</h2>
+          <p class="hint">One entry per line. Every line earns the same angle, so the list you write is the fairness you get.</p>
+          <div class="preset-row" role="group" aria-label="Preset lists">
+            <button type="button" class="preset" data-preset="critique" aria-pressed="true">critique order</button>
+            <button type="button" class="preset" data-preset="palette" aria-pressed="false">palette pick</button>
+            <button type="button" class="preset" data-preset="warmup" aria-pressed="false">warm-up drills</button>
+            <button type="button" class="preset" data-preset="lunch" aria-pressed="false">lunch queue</button>
+          </div>
+          <label class="entries-label" for="entries">entries — one per line</label>
+          <textarea id="entries" spellcheck="false">Amara
+Jonas
+Priya
+Mateo
+Ingrid
+Yusuf
+Lena
+Tomás</textarea>
+          <p class="count-line" id="countLine"></p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-spin" id="spinBtn">spin</button>
+            <button type="button" class="btn btn-blue" id="shuffleBtn">shuffle</button>
+            <button type="button" class="btn" id="removeBtn" disabled>remove winner</button>
+          </div>
+          <div class="history">
+            <h3>draw record</h3>
+            <p class="empty" id="historyEmpty">Nothing drawn yet. The record keeps every result, in order, so nobody has to rely on memory.</p>
+            <ol id="historyList"></ol>
+          </div>
+        </div>
+      </section>
+
+      <main class="article">
+        <section class="chapter">
+          <div class="marker" aria-hidden="true"><span class="glyph circle"></span><span class="num">01</span></div>
+          <div>
+            <h2>the geometry of a fair slice</h2>
+            <p>Every argument about a random choice is really an argument about area. A circle holds 360 degrees, and dividing those degrees equally among the entries is the whole contract: eight names means 45 degrees each, twelve means 30, and nobody's slice quietly grows because they spoke loudest before the draw. That visible equality is what separates a wheel from a coin flip or a name pulled from a hat. You can see the odds. They are painted on the surface, in colour, before anything moves.</p>
+            <p>This is why the wheel persuades people who would never accept a verbal promise of fairness. Suspicion needs somewhere to hide, and an equal slice leaves it nowhere. If two entries look the same size, the burden of proof flips — anyone claiming the draw was rigged has to explain how identical angles produced unequal chances. The mathematics is simple enough to check on the spot:</p>
+            <div class="formula">angle per entry = <b>360° ÷ number of entries</b> &nbsp;·&nbsp; chance per entry = <b>1 ÷ number of entries</b></div>
+            <p>Weighting is sometimes legitimate — a raffle where one prize is deliberately rare — but it should always be declared. The moment slice sizes differ without explanation, the wheel stops being a neutral referee and becomes stagecraft.</p>
+          </div>
+        </section>
+
+        <section class="chapter">
+          <div class="marker" aria-hidden="true"><span class="glyph triangle"></span><span class="num">02</span></div>
+          <div>
+            <h2>choosing by lot is older than the office raffle</h2>
+            <p>Long before spinning graphics, societies trusted chance with serious decisions. In ancient Athens, most public officials were selected by lot rather than election, a practice known as <a href="https://en.m.wikipedia.org/wiki/Demarchy#Methods">sortition</a>. The reasoning was sharp: elections favour the wealthy, the famous and the well-connected, while a lottery treats every eligible citizen as an equal. Athens even built a stone allotment machine, the kleroterion, to make the randomness mechanical and public rather than dependent on an official's hand.</p>
+            <p>The idea never fully disappeared. Jury selection in common-law countries still begins with names drawn at random, and modern citizens' assemblies — panels of ordinary people convened to deliberate on policy — recruit their members by civic lottery. In each case the logic is identical to the one on this page: when every candidate is acceptable and the danger is favouritism, chance is not a lazy shortcut. It is the fairest instrument available.</p>
+            <p class="pull">elections reward the <span class="hl-red">loudest</span>. lots reward <span class="hl-blue">no one</span> — that is the point.</p>
+            <p>Your classroom draw sits in that same tradition, at a smaller scale: a result nobody controlled is a result nobody has to resent.</p>
+          </div>
+        </section>
+
+        <section class="chapter">
+          <div class="marker" aria-hidden="true"><span class="glyph square"></span><span class="num">03</span></div>
+          <div>
+            <h2>what the bauhaus teaches a decision tool</h2>
+            <p>This page borrows its manners from the <a href="https://www.britannica.com/art/Bauhaus">Bauhaus</a>, the German design school that ran from 1919 to 1933 and argued that form should follow function, decoration should earn its place, and a circle, a triangle and a square — painted red, yellow and blue — could carry an entire visual language. Those rules turn out to be excellent rules for a decision tool too.</p>
+            <p>First, legibility at a distance: everyone must read the slices from where they sit, so bold colour blocks beat pastel gradients and labels belong inside the slice they name. Second, honest construction — Bauhaus workshops left joints visible, and a trustworthy wheel shows every entry at full size before it spins. Third, nothing decorative that hides information at the decisive moment.</p>
+            <p>There is a quieter lesson in the school's preliminary course, where students unlearned habits before they were allowed to design. Agreeing to let a wheel decide is the same reset — surrendering the habit of arguing every minor choice to a standstill.</p>
+          </div>
+        </section>
+
+        <section class="chapter">
+          <div class="marker" aria-hidden="true"><span class="glyph half"></span><span class="num">04</span></div>
+          <div>
+            <h2>setting up a draw people trust</h2>
+            <p>Most disputes after a draw were actually lost before it, in a sloppy setup. The fix is a short ritual. Read the entry list aloud and let anyone object before the spin, not after. Check for duplicates, missing names and joke entries that somebody will later claim were serious. Decide in advance whether the winner stays on the wheel for the next round or comes off, and say so out loud. Then spin once, in full view, and accept the first result — re-spins granted to disappointed faces destroy the whole arrangement faster than any technical flaw.</p>
+            <p>For a quick draw in the browser, a clean <a class="anchor-link" href="https://spinningwheel.site/">spin wheel</a> keeps that ritual painless: type the entries, watch the slices resize themselves equally, and let the pointer land where it lands. Whatever tool you use, the principles travel with you — public list, equal angles, one spin, result stands.</p>
+            <p>Remote teams should share the whole window, keep the entry list visible beside the wheel, and pause after the result lands so everyone reads the same name at the same time. That prevents the two classic objections: that the list was edited mid-spin, or that different people saw different results.</p>
+          </div>
+        </section>
+
+        <section class="chapter">
+          <div class="marker" aria-hidden="true"><span class="glyph circle"></span><span class="num">05</span></div>
+          <div>
+            <h2>inside the machine: where the randomness lives</h2>
+            <p>A digital wheel has no ball bearings and no friction. Behind the animation sits a <a href="https://en.wikipedia.org/wiki/Random-number_generator">random number generator</a> — software that produces values nobody can predict in advance. Most generators are pseudorandom: deterministic algorithms whose output only looks chaotic, seeded from some unpredictable starting value. Modern browsers also expose a cryptographically secure source of randomness, the same machinery used to generate encryption keys, which is far stronger than anything a classroom draw requires.</p>
+            <p>In many tools the winner is selected the instant you press the button, and the slowing rotation is theatre — enjoyable theatre, but theatre all the same. So judging fairness by how the wheel "felt" as it slowed is pointless. Judge what you can verify: equal slices, a complete entry list, and results that spread across entries as the odds predict.</p>
+            <p>Spin fifty times with ten entries and tally the record occasionally. Imbalance in a small sample proves little, but a slice that never wins across hundreds of draws is telling you something real.</p>
+          </div>
+        </section>
+
+        <section class="chapter">
+          <div class="marker" aria-hidden="true"><span class="glyph triangle"></span><span class="num">06</span></div>
+          <div>
+            <h2>where rotation earns its keep</h2>
+            <p>The wheel shines wherever the options are all acceptable and the real cost is the deciding. A few settings where it reliably pays for itself:</p>
+            <div class="uses">
+              <div class="use">
+                <h3><span class="swatch" style="background:var(--red)"></span>studio critiques</h3>
+                <p>Presentation order stops being a negotiation. Draw the sequence, remove each name as they finish, and nobody can claim the confident volunteered first while the quiet were left to the end.</p>
+              </div>
+              <div class="use">
+                <h3><span class="swatch" style="background:var(--blue)"></span>classroom questions</h3>
+                <p>Random selection spreads attention beyond the usual raised hands. Students prepare more evenly when anyone's slice might come up, and the teacher is spared accusations of picking favourites.</p>
+              </div>
+              <div class="use">
+                <h3><span class="swatch" style="background:var(--yellow)"></span>team stand-ups</h3>
+                <p>Rotating who speaks first breaks the pattern where the same voice frames every meeting. Shuffle the roster weekly and let the wheel set the running order each morning.</p>
+              </div>
+              <div class="use">
+                <h3><span class="swatch" style="background:var(--ink)"></span>household rotas</h3>
+                <p>Chores, cooking nights and who chooses the film all become draws instead of debates. The wheel absorbs the resentment that would otherwise land on whoever made the decision.</p>
+              </div>
+              <div class="use">
+                <h3><span class="swatch" style="background:var(--blue)"></span>creative constraints</h3>
+                <p>Artists and writers use chance to escape ruts: draw a palette, a warm-up drill or a constraint, then work with what the pointer gives you. The limit becomes the brief.</p>
+              </div>
+              <div class="use">
+                <h3><span class="swatch" style="background:var(--red)"></span>prize draws</h3>
+                <p>For giveaways, keep the entrant list public, spin once on camera, and publish the record. Transparency is the entire product; the prize is almost secondary.</p>
+              </div>
+            </div>
+            <p>The pattern: the wheel chooses between equals, quickly, leaving no fingerprints. The moment one option is genuinely better, stop spinning and pick it.</p>
+          </div>
+        </section>
+
+        <section class="chapter">
+          <div class="marker" aria-hidden="true"><span class="glyph square"></span><span class="num">07</span></div>
+          <div>
+            <h2>weighting, duplicates and other honest tricks</h2>
+            <p>Equal slices are the default, not a law of nature. Sometimes you want unequal odds: the new starter should present less often this month, or the restaurant visited twice recently should cool off. The honest way to weight a wheel is with duplicates — enter a name twice and it holds two slices, visibly doubling its chance. Everyone can count the slices and verify the odds, which keeps the arrangement in the open.</p>
+            <p>Removal is the other essential trick. Drawing without replacement — taking each winner off the wheel — turns a single pick into a full running order, which is exactly what critique sessions, rotas and tournament brackets need. The button beside the wheel above does precisely that: after each result, remove the winner and spin again until the list is exhausted and the order is set.</p>
+            <p>Never weight secretly, or re-spin until a preferred name appears. Chance only settles arguments while everyone believes the process was clean; one discovered shortcut poisons every previous result.</p>
+          </div>
+        </section>
+
+        <section class="chapter">
+          <div class="marker" aria-hidden="true"><span class="glyph half"></span><span class="num">08</span></div>
+          <div>
+            <h2>questions from the floor</h2>
+            <details class="faq">
+              <summary>is a digital wheel as fair as a physical one?</summary>
+              <div class="faq-body"><p>Arguably fairer. A physical wheel has manufacturing quirks — a slightly heavy segment, a sticky bearing, a pointer that favours one side — while software divides 360 degrees exactly and picks uniformly. The digital wheel's weakness is trust rather than physics, which is why visible lists and equal slices matter so much.</p></div>
+            </details>
+            <details class="faq">
+              <summary>how many entries work best?</summary>
+              <div class="faq-body"><p>Between four and twenty. Fewer and a coin is simpler; more and the labels shrink until nobody can read the slices. For very long lists, draw in heats, then spin a final among the heat winners.</p></div>
+            </details>
+            <details class="faq">
+              <summary>someone keeps winning. is it rigged?</summary>
+              <div class="faq-body"><p>Probably not — streaks are what randomness actually looks like. With eight entries, the same name winning three times in a row will happen sooner than intuition suggests. Check the draw record over fifty or more spins before suspecting the tool, and remember that removing winners between rounds eliminates repeats entirely when they bother the group.</p></div>
+            </details>
+            <details class="faq">
+              <summary>when should we not use a wheel?</summary>
+              <div class="faq-body"><p>Whenever the options differ in quality, cost or consequence in ways the group actually cares about. Hiring, medical choices and budget decisions deserve deliberation, not rotation. The wheel is for ties, turns and treats — decisions where any outcome is fine and only the choosing is expensive.</p></div>
+            </details>
+          </div>
+        </section>
+
+        <section class="chapter">
+          <div class="marker" aria-hidden="true"><span class="glyph circle"></span><span class="num">09</span></div>
+          <div>
+            <h2>before you spin: the short checklist</h2>
+            <p>Pin this beside the wheel and most draw-day arguments never start.</p>
+            <ul class="checklist">
+              <li><span class="box" aria-hidden="true"></span><span>Every eligible entry is on the list, spelled the way its owner spells it.</span></li>
+              <li><span class="box" aria-hidden="true"></span><span>Duplicates are deliberate, declared, and there to weight the odds openly.</span></li>
+              <li><span class="box" aria-hidden="true"></span><span>The group has agreed whether winners stay on the wheel or come off.</span></li>
+              <li><span class="box" aria-hidden="true"></span><span>One spin, in full view, and the first result stands — no mercy re-spins.</span></li>
+              <li><span class="box" aria-hidden="true"></span><span>The result goes in the record before the next round begins.</span></li>
+            </ul>
+            <p style="margin-top:20px">That is the whole discipline: equal angles, primary colours, and the grace to accept what the pointer says. The circle does the deciding so the people do not have to.</p>
+          </div>
+        </section>
+      </main>
+
+      <footer>
+        <span>rotation — a field guide to the draw</span>
+        <span>circle · triangle · square</span>
+        <span>first result stands</span>
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        var canvas = document.getElementById('wheel');
+        var ctx = canvas.getContext('2d');
+        var entriesEl = document.getElementById('entries');
+        var countLine = document.getElementById('countLine');
+        var spinBtn = document.getElementById('spinBtn');
+        var shuffleBtn = document.getElementById('shuffleBtn');
+        var removeBtn = document.getElementById('removeBtn');
+        var winnerEl = document.getElementById('winner');
+        var resultBox = document.getElementById('resultBox');
+        var pointer = document.getElementById('pointer');
+        var historyList = document.getElementById('historyList');
+        var historyEmpty = document.getElementById('historyEmpty');
+
+        var COLORS = [
+          { fill: '#c1272d', text: '#ffffff' },
+          { fill: '#f4f1ea', text: '#16150f' },
+          { fill: '#1d4e9e', text: '#ffffff' },
+          { fill: '#f2b705', text: '#16150f' },
+          { fill: '#16150f', text: '#f4f1ea' }
+        ];
+
+        var PRESETS = {
+          critique: ['Amara', 'Jonas', 'Priya', 'Mateo', 'Ingrid', 'Yusuf', 'Lena', 'Tomás'],
+          palette: ['Cadmium red', 'Ultramarine', 'Yellow ochre', 'Viridian', 'Magenta', 'Cobalt blue', 'Burnt sienna', 'Ivory black'],
+          warmup: ['Contour drawing', 'Blind sketch', 'Value scale', 'Gesture, 60 seconds', 'Negative space', 'Colour mixing'],
+          lunch: ['Bakery', 'Noodle bar', 'Salad counter', 'Taco truck', 'Soup kitchen', 'Market hall']
+        };
+
+        var rotation = -Math.PI / 2; // radians; slice 0 starts at top
+        var spinning = false;
+        var lastWinner = null;
+        var lastTickIndex = -1;
+
+        function getEntries() {
+          return entriesEl.value.split('\n').map(function (s) { return s.trim(); })
+            .filter(function (s) { return s.length > 0; });
+        }
+
+        function draw() {
+          var entries = getEntries();
+          var size = canvas.width;
+          var cx = size / 2, cy = size / 2;
+          var r = size / 2 - 14;
+          ctx.clearRect(0, 0, size, size);
+
+          if (entries.length === 0) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fillStyle = '#ece7db';
+            ctx.fill();
+            ctx.lineWidth = 8; ctx.strokeStyle = '#16150f'; ctx.stroke();
+            ctx.fillStyle = '#45423a';
+            ctx.font = '600 40px Jost, sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('add some entries', cx, cy);
+            return;
+          }
+
+          var seg = (Math.PI * 2) / entries.length;
+          for (var i = 0; i < entries.length; i++) {
+            var start = rotation + i * seg;
+            var end = start + seg;
+            var c = COLORS[i % COLORS.length];
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.arc(cx, cy, r, start, end);
+            ctx.closePath();
+            ctx.fillStyle = c.fill;
+            ctx.fill();
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = '#16150f';
+            ctx.stroke();
+
+            // label along the slice
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(start + seg / 2);
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            var label = entries[i];
+            var fontSize = entries.length > 14 ? 30 : entries.length > 9 ? 36 : 44;
+            ctx.font = '600 ' + fontSize + 'px Jost, sans-serif';
+            var maxW = r - 120;
+            while (ctx.measureText(label).width > maxW && label.length > 3) {
+              label = label.slice(0, -2);
+            }
+            if (label !== entries[i]) label = label.trim() + '…';
+            ctx.fillStyle = c.text;
+            ctx.fillText(label, r - 34, 0);
+            ctx.restore();
+          }
+
+          // outer ring + hub
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.lineWidth = 10; ctx.strokeStyle = '#16150f'; ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, cy, 74, 0, Math.PI * 2);
+          ctx.fillStyle = '#f4f1ea'; ctx.fill();
+          ctx.lineWidth = 8; ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+          ctx.fillStyle = '#c1272d'; ctx.fill();
+          ctx.lineWidth = 6; ctx.stroke();
+        }
+
+        function updateCount() {
+          var n = getEntries().length;
+          if (n === 0) {
+            countLine.innerHTML = 'no entries yet — the circle is empty';
+          } else if (n === 1) {
+            countLine.innerHTML = '<b>1</b> entry · the whole <b>360°</b> — add a rival';
+          } else {
+            var deg = Math.round((360 / n) * 10) / 10;
+            countLine.innerHTML = '<b>' + n + '</b> entries · <b>' + deg + '°</b> each · chance <b>1 in ' + n + '</b>';
+          }
+          spinBtn.disabled = spinning || n < 2;
+        }
+
+        function refresh() { draw(); updateCount(); }
+
+        function secureIndex(n) {
+          if (window.crypto && crypto.getRandomValues) {
+            var buf = new Uint32Array(1);
+            var limit = Math.floor(4294967296 / n) * n;
+            do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+            return buf[0] % n;
+          }
+          return Math.floor(Math.random() * n);
+        }
+
+        function spin() {
+          var entries = getEntries();
+          if (spinning || entries.length < 2) return;
+          spinning = true;
+          spinBtn.disabled = true;
+          shuffleBtn.disabled = true;
+          removeBtn.disabled = true;
+          resultBox.classList.remove('flash');
+          winnerEl.textContent = 'turning…';
+
+          var n = entries.length;
+          var seg = (Math.PI * 2) / n;
+          var winnerIdx = secureIndex(n);
+          var jitter = (Math.random() - 0.5) * seg * 0.6;
+          // pointer sits at top (-PI/2). Land winner slice centre under it.
+          var target = -Math.PI / 2 - (winnerIdx * seg + seg / 2) + jitter;
+          var twoPi = Math.PI * 2;
+          var current = ((rotation % twoPi) + twoPi) % twoPi;
+          var targetMod = ((target % twoPi) + twoPi) % twoPi;
+          var delta = targetMod - current;
+          if (delta < 0) delta += twoPi;
+          var turns = 5 + Math.floor(Math.random() * 3);
+          var from = rotation;
+          var to = rotation + turns * twoPi + delta;
+          var duration = 5200;
+          var startTime = null;
+          lastTickIndex = -1;
+
+          function frame(ts) {
+            if (!startTime) startTime = ts;
+            var t = Math.min((ts - startTime) / duration, 1);
+            var eased = 1 - Math.pow(1 - t, 5);
+            rotation = from + (to - from) * eased;
+            draw();
+            // pointer tick as slices pass
+            var idx = Math.floor(((-Math.PI / 2 - rotation) % twoPi + twoPi) % twoPi / seg);
+            if (idx !== lastTickIndex && t < 1) {
+              lastTickIndex = idx;
+              pointer.classList.add('tick');
+              setTimeout(function () { pointer.classList.remove('tick'); }, 70);
+            }
+            if (t < 1) {
+              requestAnimationFrame(frame);
+            } else {
+              spinning = false;
+              lastWinner = entries[winnerIdx];
+              winnerEl.textContent = lastWinner;
+              resultBox.classList.add('flash');
+              historyEmpty.style.display = 'none';
+              var li = document.createElement('li');
+              li.textContent = lastWinner;
+              historyList.appendChild(li);
+              shuffleBtn.disabled = false;
+              removeBtn.disabled = false;
+              updateCount();
+            }
+          }
+          requestAnimationFrame(frame);
+        }
+
+        spinBtn.addEventListener('click', spin);
+
+        shuffleBtn.addEventListener('click', function () {
+          var entries = getEntries();
+          for (var i = entries.length - 1; i > 0; i--) {
+            var j = secureIndex(i + 1);
+            var tmp = entries[i]; entries[i] = entries[j]; entries[j] = tmp;
+          }
+          entriesEl.value = entries.join('\n');
+          clearPresetState();
+          refresh();
+        });
+
+        removeBtn.addEventListener('click', function () {
+          if (!lastWinner) return;
+          var entries = getEntries();
+          var at = entries.indexOf(lastWinner);
+          if (at >= 0) entries.splice(at, 1);
+          entriesEl.value = entries.join('\n');
+          lastWinner = null;
+          removeBtn.disabled = true;
+          resultBox.classList.remove('flash');
+          winnerEl.textContent = entries.length >= 2 ? 'winner removed — spin again' : 'one entry left standing';
+          clearPresetState();
+          refresh();
+        });
+
+        var presetBtns = document.querySelectorAll('.preset');
+        function clearPresetState() {
+          presetBtns.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+        }
+        presetBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var list = PRESETS[btn.getAttribute('data-preset')];
+            if (!list) return;
+            entriesEl.value = list.join('\n');
+            clearPresetState();
+            btn.setAttribute('aria-pressed', 'true');
+            lastWinner = null;
+            removeBtn.disabled = true;
+            resultBox.classList.remove('flash');
+            winnerEl.textContent = 'ready when you are';
+            refresh();
+          });
+        });
+
+        entriesEl.addEventListener('input', function () {
+          clearPresetState();
+          refresh();
+        });
+
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(draw);
+        }
+        refresh();
+      })();
+    </script>
+  </body>
+</html>
